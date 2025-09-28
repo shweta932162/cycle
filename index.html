@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bike Route Planner</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-content">
+                <h1>🚴‍♂️ ECO-FRIENDLY MOBILITY SYSTEM</h1>
+                <div class="menu-container">
+                    <button class="menu-button" id="menuButton">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                    <div class="dropdown-menu hidden" id="dropdownMenu">
+                        <a href="#" class="menu-item active" data-page="home">Home</a>
+                        <a href="#" class="menu-item" data-page="progress">Progress</a>
+                        <a href="#" class="menu-item" data-page="profile">Profile</a>
+                    </div>
+                </div>
+            </div>
+            <p>Find the best cycling routes between any two locations and save the environment from harmful gases</p>
+        </div>
+
+        <div class="controls-panel">
+            <div class="input-group">
+                <div class="autocomplete-container">
+                    <label for="startLocation">Start Location:</label>
+                    <input type="text" id="startLocation" placeholder="Enter starting point...">
+                    <div id="startSuggestions" class="suggestions hidden"></div>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <div class="autocomplete-container">
+                    <label for="endLocation">Destination:</label>
+                    <input type="text" id="endLocation" placeholder="Enter destination...">
+                    <div id="endSuggestions" class="suggestions hidden"></div>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button id="findRoute" class="btn btn-primary">Find Route</button>
+                <button id="clearRoute" class="btn btn-secondary">Clear Route</button>
+                <button id="swapLocations" class="btn btn-secondary">⇄ Swap</button>
+            </div>
+
+            <div id="loadingIndicator" class="loading-indicator hidden">
+                <div class="spinner"></div>
+                <span>Finding best route...</span>
+            </div>
+
+            <div id="routeInfo" class="route-info hidden">
+                <h3>Route Information</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">Distance:</span>
+                        <span id="routeDistance">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Duration:</span>
+                        <span id="routeDuration">-</span>
+                    </div>
+                </div>
+                
+                <div class="journey-button">
+                    <button id="journeyFinishedBtn" class="btn-journey">Journey Finished</button>
+                    <div id="journeyMessage" class="journey-message hidden"></div>
+                    <div id="journeyComplete" class="journey-complete hidden"></div>
+                </div>
+            </div>
+
+            <div id="errorMessage" class="error-message hidden">
+                <span id="errorText"></span>
+            </div>
+        </div>
+
+        <!-- Home Page (Default) -->
+        <div id="homePage" class="page-content active">
+            <div class="map-container">
+                <div id="map"></div>
+                <div class="map-instructions">
+                    Click on the map to set start and destination points
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Page -->
+        <div id="progressPage" class="page-content hidden">
+            <div class="progress-container">
+                <!-- First row with 3 columns -->
+                <div class="progress-cards-row-1">
+                    <div class="progress-card">
+                        <h3>🌱 CO2 Prevented</h3>
+                        <div class="co2-amount">
+                            <span id="co2Amount">0</span>g
+                        </div>
+                        <p class="card-description">Approx. 100g of CO2 is prevented per km you cycle!</p>
+                    </div>
+                    
+                    <div class="progress-card">
+                        <h3>🏆 Your Level</h3>
+                        <div class="level-info">
+                            <div class="level-display">
+                                <span class="level-number" id="userLevel">0</span>
+                                <span class="level-text">Level</span>
+                            </div>
+                            <div class="eco-points">
+                                <span id="ecoPoints">0</span> Eco Points
+                            </div>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <p class="progress-text" id="progressText">0/10 points to next level</p>
+                    </div>
+                    
+                    <div class="progress-card">
+                        <h3>📤 Share Achievement</h3>
+                        <div class="share-content">
+                            <p>Share your eco-friendly journey with friends!</p>
+                            <button id="shareButton" class="btn btn-primary">Share Progress</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Second row with 2 columns -->
+                <div class="progress-cards-row-2">
+                    <div class="progress-card">
+                        <h3>🚴‍♂️ Carbon Generated by Cycling</h3>
+                        <div class="co2-amount">
+                            <span id="carbonGenerated">0</span>g
+                        </div>
+                        <p class="card-description">Approx. 5g of CO2 is generated per km through bike manufacturing & maintenance</p>
+                    </div>
+                    
+                    <div class="progress-card cycling-tips-card">
+                        <h3>🚴‍♂️ Cycling Tips</h3>
+                        <div class="tip-content">
+                            <p id="cyclingTip">Click to get a cycling tip!</p>
+                            <button id="nextTipButton" class="btn btn-secondary">Next Tip</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Page -->
+        <div id="profilePage" class="page-content hidden">
+            <div class="profile-container">
+                <!-- Login/Signup Toggle -->
+                <div class="auth-toggle">
+                    <button id="loginToggle" class="toggle-btn active">Login</button>
+                    <button id="signupToggle" class="toggle-btn">Sign Up</button>
+                </div>
+
+                <!-- Login Form -->
+                <div id="loginForm" class="auth-form active">
+                    <h2>Login to Your Account</h2>
+                    <form id="loginFormElement">
+                        <div class="form-group">
+                            <label for="loginEmail">Email:</label>
+                            <input type="email" id="loginEmail" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="loginPassword">Password:</label>
+                            <input type="password" id="loginPassword" required>
+                        </div>
+                        <button type="submit" class="auth-btn">Login</button>
+                        <div class="auth-links">
+                            <a href="#" id="forgotPasswordLink">Forgot Password?</a>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Signup Form -->
+                <div id="signupForm" class="auth-form">
+                    <h2>Create Your Account</h2>
+                    <form id="signupFormElement">
+                        <div class="form-group">
+                            <label for="firstName">First Name:</label>
+                            <input type="text" id="firstName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="lastName">Last Name:</label>
+                            <input type="text" id="lastName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="signupEmail">Email:</label>
+                            <input type="email" id="signupEmail" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="signupPassword">Create Password:</label>
+                            <input type="password" id="signupPassword" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="confirmPassword">Confirm Password:</label>
+                            <input type="password" id="confirmPassword" required>
+                        </div>
+                        <button type="submit" class="auth-btn">Create Account</button>
+                    </form>
+                </div>
+
+                <!-- Forgot Password Form -->
+                <div id="forgotPasswordForm" class="auth-form">
+                    <h2>Forgot Password</h2>
+                    <p>Enter your email address and we'll send you your password.</p>
+                    <form id="forgotPasswordFormElement">
+                        <div class="form-group">
+                            <label for="forgotEmail">Email:</label>
+                            <input type="email" id="forgotEmail" required>
+                        </div>
+                        <button type="submit" class="auth-btn">Send Password</button>
+                        <div class="auth-links">
+                            <a href="#" id="backToLoginLink">Back to Login</a>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- User Dashboard (shown after login) -->
+                <div id="userDashboard" class="user-dashboard hidden">
+                    <div class="dashboard-header">
+                        <h2>Welcome, <span id="userNameDisplay"></span>!</h2>
+                        <button id="logoutBtn" class="logout-btn">Logout</button>
+                    </div>
+                    <div class="user-info">
+                        <div class="info-card">
+                            <h3>Account Information</h3>
+                            <p><strong>User ID:</strong> <span id="userIdDisplay"></span></p>
+                            <p><strong>Email:</strong> <span id="userEmailDisplay"></span></p>
+                            <p><strong>Member Since:</strong> <span id="memberSinceDisplay"></span></p>
+                        </div>
+                        <div class="info-card eco-impact-card">
+                            <h3>Your Eco Impact</h3>
+                            <div class="eco-stats-grid">
+                                <div class="eco-stat">
+                                    <div class="stat-value" id="totalCO2Saved">0g</div>
+                                    <div class="stat-label">Total CO2 Saved (Approx.)</div>
+                                </div>
+                                <div class="eco-stat">
+                                    <div class="stat-value" id="totalDistance">0 km</div>
+                                    <div class="stat-label">Total Distance</div>
+                                </div>
+                                <div class="eco-stat">
+                                    <div class="stat-value" id="totalDuration">0h 0m</div>
+                                    <div class="stat-label">Total Duration</div>
+                                </div>
+                                <div class="eco-stat">
+                                    <div class="stat-value" id="ecoLevel">Beginner</div>
+                                    <div class="stat-label">Eco Level</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages -->
+                <div id="authMessage" class="auth-message hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden canvas for image generation -->
+    <canvas id="achievementCanvas" width="800" height="800" style="display: none;"></canvas>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <!-- Custom JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
